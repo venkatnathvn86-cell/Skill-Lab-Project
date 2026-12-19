@@ -1,0 +1,30 @@
+# MySQL 8.0 only — backend/frontend run on the host (see README.md).
+# Start: docker compose up -d
+# Docker DB login is vsc_user/vsc_pass by default, so start the backend with:
+#   DB_USERNAME=vsc_user DB_PASSWORD=vsc_pass ./run-backend.sh
+# Demo credentials only — override DB_PASSWORD / DB_ROOT_PASSWORD (or .env) before sharing.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: vehicle-service-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_pass}
+      MYSQL_DATABASE: vehicle_service_db
+      MYSQL_USER: vsc_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:-vsc_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Auto-applied only on first init (empty mysql_data volume):
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql_data:
